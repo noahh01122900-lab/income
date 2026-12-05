@@ -7,10 +7,10 @@
 
 begin;
 
--- Two fake phone users, A and B.
-insert into auth.users (id, aud, role, phone) values
-  ('aaaaaaaa-0000-4000-8000-000000000001', 'authenticated', 'authenticated', '+85500000000001'),
-  ('bbbbbbbb-0000-4000-8000-000000000002', 'authenticated', 'authenticated', '+85500000000002');
+-- Two fake users, A and B.
+insert into auth.users (id, aud, role, email) values
+  ('aaaaaaaa-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'rls-test-a@example.invalid'),
+  ('bbbbbbbb-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'rls-test-b@example.invalid');
 
 -- ============ act as user A ============
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}', true);

@@ -966,42 +966,13 @@ input {
   }
 }
 
-.phone-wrap {
-  display: flex;
-  align-items: stretch;
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--input-bg);
-}
-
-.phone-wrap:focus-within {
-  border-color: var(--red);
-}
-
-.phone-prefix {
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  font-size: 24px;
-  font-weight: 700;
-  background: var(--tile);
-  border-right: 2px solid var(--line);
-}
-
-.phone-input {
-  border: none;
-  border-radius: 0;
-  font-size: 26px;
-  letter-spacing: 1px;
-}
-
-.input-code {
-  font-size: 36px;
-  letter-spacing: 10px;
-  text-align: center;
-  font-weight: 700;
-  min-height: 76px;
+.btn-google {
+  background: #ffffff;
+  color: #1f1f1f;
+  border-color: #747775;
+  min-height: 68px;
+  font-size: 22px;
+  gap: 14px;
 }
 
 @media (prefers-reduced-motion: reduce) {

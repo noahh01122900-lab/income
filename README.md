@@ -3,7 +3,7 @@
 A simple phone app for small motorbike repair shops in Cambodia. The mechanic records each repair or part sale, and the app shows the day's income and profit plus a monthly summary. The whole screen is in Khmer, with big text and big buttons.
 
 - **Next.js 16** (App Router, TypeScript), hosted on **Vercel**
-- **Supabase** for the database and for phone-number login with an SMS code (sent through **Twilio**)
+- **Supabase** for the database and for **Google** login
 - Works as a **home-screen app** (PWA). Jobs typed while offline are saved on the phone and sent when the internet comes back.
 
 ---
@@ -25,34 +25,45 @@ A simple phone app for small motorbike repair shops in Cambodia. The mechanic re
 3. (Recommended) Check the security rules: open a new query, paste all of `supabase/tests/rls_test.sql` and press **Run**.
    The result must say **ALL RLS TESTS PASSED**. The test only adds fake data inside a transaction and then undoes it, so nothing is kept.
 
-## 3. Turn on Phone Auth and connect Twilio
+## 3. Turn on Google login
 
-**In Twilio** (<https://console.twilio.com>):
+**A. In Google Cloud** (<https://console.cloud.google.com>):
 
-1. Create an account and add credit. Sending SMS to Cambodia costs money per message.
-2. Copy your **Account SID** and **Auth Token** from the Console home page.
-3. Go to **Messaging → Services → Create Messaging Service** and add a sender: a Twilio phone number, or an Alphanumeric Sender ID if Twilio allows that for Cambodia. Copy the **Messaging Service SID** (it starts with `MG…`).
-4. Under **Messaging → Settings → Geo permissions**, make sure **Cambodia** is allowed.
+1. At the top, click the project picker → **New project**. Name it, e.g. `income`, and click **Create**. Make sure it is selected.
+2. Go to **APIs & Services → OAuth consent screen** (also called **Google Auth Platform**) → **Get started**.
+   - App name: `សៀវភៅចំណូលហាងម៉ូតូ` (or any name). Support email: your email.
+   - Audience: **External**. Contact email: your email. Agree and **Create**.
+3. Go to **Audience** and click **Publish app** → **Confirm**. While it stays in "Testing", only email addresses you add as test users can log in.
+4. Go to **Clients** (or **Credentials → Create credentials → OAuth client ID**):
+   - Application type: **Web application**, name: `income web`.
+   - **Authorized redirect URIs** → **Add URI** → paste your Supabase callback address:
+     `https://<your-project-ref>.supabase.co/auth/v1/callback`
+     (Copy the exact address from Supabase → Authentication → Sign In / Providers → **Google** → "Callback URL".)
+   - Click **Create**, then copy the **Client ID** and **Client secret**.
 
-**In Supabase** → **Authentication**:
+**B. In Supabase** → **Authentication**:
 
-1. **Sign In / Providers → Phone** → turn it **on**.
-2. SMS provider: **Twilio**. Paste the Account SID, Auth Token and Messaging Service SID. Save.
-3. Leave **Enable phone signup** turned on. This lets new numbers create their shop.
-4. Optional: under **Authentication → Templates/SMS**, change the text to Khmer, for example
-   `លេខកូដរបស់អ្នក: {{ .Code }}`.
-5. **Keep people logged in for a long time.** Under **Authentication → Sessions**:
+1. **Sign In / Providers → Google** → turn it **on**, paste the **Client ID** and **Client secret**, and click **Save**.
+2. **URL Configuration**:
+   - **Site URL**: your Vercel address, e.g. `https://your-app.vercel.app`
+   - **Redirect URLs** → add each of these:
+     - `https://your-app.vercel.app/auth/callback`
+     - `http://localhost:3000/auth/callback` (only for running on your computer)
+3. **Keep people logged in for a long time.** Under **Authentication → Sessions**:
    - leave **Time-box user sessions** at `0` / off
    - leave **Inactivity timeout** at `0` / off
    - Refresh tokens never expire by default, and the app keeps its login cookie for 400 days, so the user stays logged in unless they press ចាកចេញ (log out).
-6. **Rate limits** (Authentication → Rate Limits): the default number of SMS per hour is low. Raise it if many shops will sign up.
 
-**Realtime** is already turned on for the `entries` table by the SQL. A second phone logged in with the same number sees new jobs within a second. The app also reloads whenever it comes back to the screen.
+> If you later use your own domain (e.g. `income.example.com`), add `https://income.example.com/auth/callback` to the Redirect URLs too.
+
+**Realtime** is already turned on for the `entries` table by the SQL. A second phone logged in with the same Google account sees new jobs within a second. The app also reloads whenever it comes back to the screen.
+
+**Note:** Google blocks logins inside in-app browsers, such as links opened from Facebook Messenger or Telegram. Open the site in **Chrome** (Android) or **Safari** (iPhone), or from the home-screen icon.
 
 ## 4. Deploy to Vercel
 
 1. In Vercel → your project → **Deployments** → the latest one → **⋯ → Redeploy**, so it picks up the Supabase variables.
-2. Open your site (for example `https://your-app.vercel.app`), type your phone number and log in.
+2. Open your site (for example `https://your-app.vercel.app`), press **ចូលជាមួយហ្គូហ្គល** and choose your Google account.
 
 To run it on your own computer:
 
@@ -81,9 +92,9 @@ After the first time it is opened with internet, the app also opens without inte
 
 ## Test checklist
 
-Use two phones (or one phone plus a computer) and two different phone numbers, **A** and **B**.
+Use two phones (or one phone plus a computer) and two different Google accounts, **A** and **B**.
 
-- [ ] **Log in**: Enter number A as `012 345 678` → ផ្ញើលេខកូដ → an SMS arrives → enter the 6 digits → ចូល. After 60 seconds, ផ្ញើម្តងទៀត can be pressed.
+- [ ] **Log in**: Press ចូលជាមួយហ្គូហ្គល → choose Google account A → you come back to the app, logged in.
 - [ ] **First login**: The app asks for ឈ្មោះហាង (shop name) only. After you type it, the main screen appears with the name in the red band.
 - [ ] **Stays logged in**: Close the app completely, open it again the next day. It goes straight to the main screen with no login.
 - [ ] **Add a job**: ជួសជុល → ប្តូរប្រេងម៉ាស៊ីន → 20,000 → រក្សាទុក. A green toast "✓ បានរក្សាទុក ប្តូរប្រេងម៉ាស៊ីន — 20,000 ៛" appears and the form clears.
@@ -96,8 +107,8 @@ Use two phones (or one phone plus a computer) and two different phone numbers, *
 - [ ] **Days**: ‹ មុន goes to yesterday (the list is empty there). ថ្ងៃនេះ comes back. បន្ទាប់ › is disabled on today. The date shows like "ថ្ងៃសៅរ៍ 5 ធ្នូ 2026".
 - [ ] **Early-morning date**: Add a job between midnight and 7 a.m. It must go on that new day (Cambodia time). UTC would still say yesterday.
 - [ ] **Month summary**: The numbers match the days. Tapping a bar opens that day. ‹ ខែមុន / ខែក្រោយ › work. លក់ដាច់ជាងគេ (best sellers) lists the top items.
-- [ ] **Second phone, same number**: Log in with number A on a second phone. Add a job on phone 1. It appears on phone 2 within a few seconds.
-- [ ] **Other shop cannot see data**: Log in with number **B**. It asks for a new shop name and shows **none** of shop A's jobs. (Also run `supabase/tests/rls_test.sql` in the SQL Editor; it must say ALL RLS TESTS PASSED.)
+- [ ] **Second phone, same account**: Log in with Google account A on a second phone. Add a job on phone 1. It appears on phone 2 within a few seconds.
+- [ ] **Other shop cannot see data**: Log in with Google account **B**. It asks for a new shop name and shows **none** of shop A's jobs. (Also run `supabase/tests/rls_test.sql` in the SQL Editor; it must say ALL RLS TESTS PASSED.)
 - [ ] **Offline**: Turn on airplane mode. Add two jobs. A bar shows "គ្មានអ៊ីនធឺណិត — នឹងរក្សាទុកពេលមានអ៊ីនធឺណិតវិញ" and the jobs appear in the list and totals. Close and reopen the app; they are still there.
 - [ ] **Back online**: Turn airplane mode off. The bar changes to "កំពុងរក្សាទុក…" and then "✓ បានរក្សាទុក". The jobs now show on the second phone too.
 - [ ] **Currency**: Settings → ដុល្លារ $. Amounts show like `$12.50` and the quick price buttons change to 1 / 2 / 5 / 10.

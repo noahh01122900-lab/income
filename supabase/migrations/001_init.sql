@@ -45,7 +45,7 @@ create trigger entries_set_updated_at
   for each row execute function public.set_updated_at();
 
 -- ---------------------------------------------------------------
--- Row Level Security: each phone number sees only its own shop.
+-- Row Level Security: each Google account sees only its own shop.
 -- ---------------------------------------------------------------
 alter table public.shops   enable row level security;
 alter table public.entries enable row level security;
@@ -97,7 +97,7 @@ create policy "entries: owner can delete"
                  where s.id = entries.shop_id and s.owner_id = (select auth.uid())));
 
 -- ---------------------------------------------------------------
--- Realtime: a second phone on the same account sees new jobs live.
+-- Realtime: a second phone logged into the same account sees new jobs live.
 -- (Realtime respects the RLS policies above.)
 -- ---------------------------------------------------------------
 alter publication supabase_realtime add table public.entries;
