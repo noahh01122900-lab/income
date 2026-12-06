@@ -459,6 +459,20 @@ input {
   color: #000;
 }
 
+.add-tile {
+  border-style: dashed;
+  border-width: 2px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.remove-tile {
+  align-self: flex-start;
+  font-size: 16px;
+  min-height: 40px;
+  padding: 4px 0;
+}
+
 .suggest {
   display: flex;
   flex-wrap: wrap;

@@ -20,6 +20,21 @@ const PRESETS: Record<Kind, string[]> = {
   sale: ["ប្រេងម៉ាស៊ីន", "ពោងកង់", "សំបកកង់", "អាគុយ", "ប៊ូហ្ស៊ី", "ផ្ទាំងហ្វ្រាំង", "អំពូលភ្លើង"],
 };
 
+/** Job names the shop added to the "ជ្រើសការងារ" buttons, kept on this phone. */
+const savedKey = (shopId: string, kind: Kind) => `income-tiles:${shopId}:${kind}`;
+
+function loadSaved(shopId: string): Record<Kind, string[]> {
+  const read = (k: Kind) => {
+    try {
+      const v: unknown = JSON.parse(localStorage.getItem(savedKey(shopId, k)) ?? "[]");
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  return { repair: read("repair"), sale: read("sale") };
+}
+
 const QUICK = { KHR: [5000, 10000, 20000, 50000], USD: [1, 2, 5, 10] };
 
 interface Props {
@@ -56,6 +71,18 @@ export default function AddJobForm({
   const [note, setNote] = useState("");
   const [more, setMore] = useState(false);
   const [err, setErr] = useState("");
+  const [saved, setSaved] = useState<Record<Kind, string[]>>({ repair: [], sale: [] });
+
+  useEffect(() => {
+    setSaved(loadSaved(shop.id));
+  }, [shop.id]);
+
+  function updateSaved(k: Kind, list: string[]) {
+    setSaved((s) => ({ ...s, [k]: list }));
+    try {
+      localStorage.setItem(savedKey(shop.id, k), JSON.stringify(list));
+    } catch {}
+  }
 
   function reset() {
     setName("");
@@ -104,7 +131,25 @@ export default function AddJobForm({
   const p = parseNumber(price);
   const q = parseNumber(qty);
   const total = round((p ?? 0) * (q && q > 0 ? q : 1), c);
-  const isPreset = PRESETS[kind].includes(name);
+  const tiles = [...PRESETS[kind], ...saved[kind]];
+  const isPreset = tiles.includes(name);
+  const canAdd = name.trim() !== "" && !tiles.includes(name.trim());
+  const isSaved = saved[kind].includes(name);
+
+  function addTile() {
+    const n = name.trim().slice(0, 80);
+    if (!n || tiles.includes(n)) return;
+    updateSaved(kind, [...saved[kind], n]);
+    setName(n);
+    setTyping(false);
+  }
+
+  function removeTile() {
+    updateSaved(
+      kind,
+      saved[kind].filter((t) => t !== name),
+    );
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -159,7 +204,7 @@ export default function AddJobForm({
           <span className="step-num">1</span> ជ្រើសការងារ
         </h3>
         <div className="tiles">
-          {PRESETS[kind].map((t) => (
+          {tiles.map((t) => (
             <button
               key={t}
               type="button"
@@ -188,6 +233,21 @@ export default function AddJobForm({
           onBlur={() => setTimeout(() => setTyping(false), 200)}
           onFocus={() => setTyping(true)}
         />
+        {canAdd && (
+          <button
+            type="button"
+            className="btn chip add-tile"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={addTile}
+          >
+            ＋ ដាក់ «{name.trim()}» ក្នុងប៊ូតុងជ្រើសការងារ
+          </button>
+        )}
+        {isSaved && !editing && (
+          <button type="button" className="btn btn-ghost remove-tile" onClick={removeTile}>
+            ដក «{name}» ចេញពីប៊ូតុង
+          </button>
+        )}
         {suggestions.length > 0 && (
           <div className="suggest">
             {suggestions.map((s) => (
